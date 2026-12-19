@@ -1,13 +1,49 @@
 import axios from 'axios';
-
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:5000/api';
-
-const client = axios.create({ baseURL: API_BASE });
-
+import { useEffect, useState } from 'react';
+const client = axios.create({ baseURL: '/api', timeout: 15000 });
 client.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (sessionStorage.token)
+    config.headers.Authorization = 'Bearer ' + sessionStorage.token;
   return config;
 });
-
+client.interceptors.response.use(
+  (r) => r,
+  (err) => {
+    if (err.response?.status === 401 && sessionStorage.token) {
+      sessionStorage.removeItem('token');
+      location.replace('/login');
+    }
+    return Promise.reject(err);
+  },
+);
 export default client;
+export function useData(path, delay = 0) {
+  const [state, set] = useState({});
+  useEffect(() => {
+    if (!path) return;
+    const controller = new AbortController();
+    const timer = setTimeout(
+      () =>
+        client
+          .get(path, { signal: controller.signal })
+          .then(({ data }) => set({ data, path }))
+          .catch((e) => {
+            if (!controller.signal.aborted)
+              set({
+                path,
+                error: e.response?.data?.message || 'Unable to reach Cricify.',
+              });
+          }),
+      delay,
+    );
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [path, delay]);
+  return state.path === path ? state : {};
+}
+export const fmt = (n) =>
+  n == null
+    ? '—'
+    : Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });

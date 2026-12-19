@@ -3,9 +3,9 @@
 Thanks for your interest in contributing!
 
 ## Development Setup
-1. Install MySQL 8.x and Node 18+.
-2. Run the SQL scripts in `database/` (see README).
-3. Start the backend (`backend/`) and frontend (`frontend/`).
+1. Install Node.js 24 or newer and run `npm run setup`.
+2. Run `npm test` and `npm run demo` from the root.
+3. See README for MySQL setup and development mode.
 
 ## Branching
 - `main`: stable

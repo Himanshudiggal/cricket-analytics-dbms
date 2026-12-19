@@ -1,0 +1,14 @@
+{
+  "name": "cricify",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "setup": "npm ci --prefix backend && npm ci --prefix frontend",
+    "build": "npm --prefix frontend run build",
+    "demo": "npm run build && npm --prefix backend run demo",
+    "test": "npm --prefix backend test",
+    "start": "npm --prefix backend start"
+  }
+}

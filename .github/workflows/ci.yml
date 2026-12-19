@@ -1,68 +1,52 @@
-name: CI - Build and Test
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
+name: Cricify checks
+on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
-  # -------------------- Backend Job --------------------
-  backend:
-    name: Backend Build
+  verify:
     runs-on: ubuntu-latest
-
-    defaults:
-      run:
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: cricify_ci
+          MYSQL_USER: runner
+          MYSQL_PASSWORD: ephemeral-${{ github.run_id }}
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+      - run: npm run setup
+      - run: npm test
+      - run: npm run build
+      - name: Test MySQL schema, authentication, import and analytics
         working-directory: backend
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 18
-          cache: 'npm'
-          cache-dependency-path: backend/package-lock.json
-
-      - name: Install backend dependencies
-        run: npm ci
-
-      # Optional: run build or tests if needed
-      - name: Build backend
-        run: npm run build --if-present
-
-      - name: Test backend
-        run: npm test --if-present
-
-  # -------------------- Frontend Job --------------------
-  frontend:
-    name: Frontend Build
-    runs-on: ubuntu-latest
-    needs: backend  # Runs after backend succeeds
-
-    defaults:
-      run:
-        working-directory: frontend
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 18
-          cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install frontend dependencies
-        run: npm ci
-
-      - name: Build frontend
-        run: npm run build --if-present
-
-      - name: Test frontend
-        run: npm test --if-present
+        env:
+          DB_NAME: cricify_ci
+          DB_USER: runner
+          DB_PASSWORD: ephemeral-${{ github.run_id }}
+          EMAIL: analyst@example.com
+          DISPLAY_NAME: Test
+          ROLE: analyst
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          export USER_PASSWORD="$(openssl rand -hex 16)"
+          for file in schema seed views; do
+            MYSQL_PWD="$DB_PASSWORD" mysql -h 127.0.0.1 -u runner cricify_ci < "../database/$file.sql"
+          done
+          npm run user
+          node scripts/mysql-check.js
