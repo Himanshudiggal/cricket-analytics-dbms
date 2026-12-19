@@ -1,7 +1,9 @@
 import { Leaders } from '../components/UI';
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 export default function TopScorers() {
-  const [b, set] = useState(location.search === '?tab=bowling');
+  const [params, change] = useSearchParams();
+  const b = params.get('tab') === 'bowling';
+  const set = (value) => change(value ? { tab: 'bowling' } : {});
   return (
     <>
       <h1>Rankings</h1>

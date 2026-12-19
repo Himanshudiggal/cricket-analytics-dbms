@@ -11,7 +11,9 @@ export default function App() {
   const [dark, toggle] = useState(localStorage.theme === 'dark');
   const navigate = useNavigate(),
     login = useLocation().pathname === '/login';
-  if (!sessionStorage.token && !login) return <Navigate replace to="/login" />;
+  const pages = import.meta.env.MODE === 'pages';
+  if (!pages && !sessionStorage.token && !login)
+    return <Navigate replace to="/login" />;
   return (
     <div className={dark ? 'shell dark' : 'shell'}>
       <header>
@@ -44,7 +46,7 @@ export default function App() {
             >
               {dark ? <Sun /> : <Moon />}
             </button>
-            {!login && (
+            {!pages && !login && (
               <button
                 aria-label="Sign out"
                 onClick={() => {

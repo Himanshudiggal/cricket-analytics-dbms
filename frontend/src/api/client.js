@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { useEffect, useState } from 'react';
+import { readArchive } from './archive';
 const client = axios.create({ baseURL: '/api', timeout: 15000 });
 client.interceptors.request.use((config) => {
   if (sessionStorage.token)
@@ -24,14 +25,19 @@ export function useData(path, delay = 0) {
     const controller = new AbortController();
     const timer = setTimeout(
       () =>
-        client
-          .get(path, { signal: controller.signal })
-          .then(({ data }) => set({ data, path }))
+        (import.meta.env.MODE === 'pages'
+          ? readArchive(path).then((data) => ({ data }))
+          : client.get(path, { signal: controller.signal })
+        )
+          .then(({ data }) => !controller.signal.aborted && set({ data, path }))
           .catch((e) => {
             if (!controller.signal.aborted)
               set({
                 path,
-                error: e.response?.data?.message || 'Unable to reach Cricify.',
+                error:
+                  import.meta.env.MODE === 'pages'
+                    ? e.message
+                    : e.response?.data?.message || 'Unable to reach Cricify.',
               });
           }),
       delay,

@@ -1,5 +1,7 @@
 # Cricify
 
+**[Open the live demo](https://himanshudiggal.github.io/cricket-analytics-dbms/)** · No account needed. GitHub Pages serves a read-only snapshot of the match archive. Each push to main rebuilds it with `npm run pages`. Authentication and database writes are available only in the server edition.
+
 Explore batting and bowling records from **3,321 matches** across 2024 and 2025. Search 4,396 player identities, open a career summary, or compare two players side by side. Coverage is limited to the bundled Cricsheet files.
 
 ![Cricify dashboard showing the monthly match count and batting and bowling leaders](docs/overview.png)
